@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<!--
+  schola365 — 학교 업무 도구 (홈 화면 앱)
+  버전: 1.6.2
+  제작자: 김동규 (kukule12@gmail.com) · © 2026 김동규. All rights reserved.
+  opus365와 같은 틀·디자인에 클로드 주황. 가입·로그인 → 수업 도구 · 학급운영 · 업무 도구 · 사이트 (자료는 schola365 서버에 저장)
+-->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>schola365</title>
+<meta name="description" content="schola365 — 수업·학급운영·업무에 쓰는 학교 업무 도구">
+<meta name="application-name" content="schola365">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="schola365">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f5f5f7">
+<meta name="color-scheme" content="light">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon-v2.svg?v=162">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32-v2.png?v=162">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-v2.png?v=162">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preload" href="wordmark.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css?v=162">
+</head>
+<body>
+
+<!-- 오프닝: 고리 두 조각 (두 번째 앱) -->
+<div class="cover" id="cover" role="status" aria-live="polite">
+  <span class="sr">schola365 여는 중</span>
+  <div class="stg" aria-hidden="true">
+    <svg class="mark" id="osvg" viewBox="0 0 100 100">
+      <defs>
+        <linearGradient id="olg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EE9474"/><stop offset="1" stop-color="#C4552F"/></linearGradient>
+        <radialGradient id="olh" cx=".25" cy=".12" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      </defs>
+      <g id="oplate" opacity="0"><rect width="100" height="100" rx="22.46" fill="url(#olg)"/><rect width="100" height="100" rx="22.46" fill="url(#olh)"/></g>
+      <g id="oring" transform="translate(19 19) scale(.62)" fill="none" stroke="#D97757" stroke-width="13" stroke-linecap="round">
+        <path d="M81.51 44.44A32 32 0 0 1 34.98 78.25" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" opacity="0"/>
+        <path d="M21.75 65.02A32 32 0 0 1 55.56 18.49" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" opacity="0"/>
+      </g>
+      <circle id="oglow" cx="64.03" cy="35.97" r="4.71" fill="#FFE08A" opacity="0"/>
+      <circle id="odot" cx="64.03" cy="35.97" r="0" fill="#D97757"/>
+    </svg>
+    <div class="otx"><p class="wm" id="owm">schola<span>365</span></p><p class="sub" id="osub">학교 업무 도구</p></div>
+  </div>
+</div>
+
+<!-- 로그인 · 가입 -->
+<main id="login" class="login" hidden>
+  <div class="login-card">
+    <span class="lg-logo" data-logo></span>
+    <h1>schola<i>365</i></h1>
+    <div class="seg login-tabs"><button type="button" class="on" data-lt="in">로그인</button><button type="button" data-lt="up">가입하기</button></div>
+    <form id="lgIn" autocomplete="on">
+      <input id="lgId" class="inp big" placeholder="아이디" aria-label="아이디" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <input id="lgPw" class="inp big" type="password" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password">
+      <label class="check"><input type="checkbox" id="lgKeep" checked> 이 기기에서 로그인 유지</label>
+      <button class="btn acc big" type="submit" id="lgBtn">들어가기</button>
+    </form>
+    <form id="lgUp" autocomplete="off" hidden>
+      <input id="suName" class="inp" placeholder="이름 (예: 김동규)" aria-label="이름">
+      <input id="suId" class="inp" placeholder="아이디 (띄어쓰기 없이 2~20자)" aria-label="아이디" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="su-row"><input id="suPw" class="inp" type="password" placeholder="비밀번호 (4자 이상)" aria-label="비밀번호" autocomplete="new-password"><input id="suPw2" class="inp" type="password" placeholder="비밀번호 한 번 더" aria-label="비밀번호 확인" autocomplete="new-password"></div>
+      <input id="suCode" class="inp" type="password" placeholder="가입 코드 (학교 공통 코드)" aria-label="가입 코드" autocomplete="off">
+      <button class="btn acc big" type="submit" id="suBtn">가입하고 들어가기</button>
+    </form>
+    <p class="lg-msg" id="lgMsg" role="alert"></p>
+    <p class="note" id="lgHint" hidden>시험 모드예요. 가입 코드 1234로 가입해 보세요. 이 브라우저에만 저장돼요.</p>
+  </div>
+  <footer class="foot">
+    <span>제작자: 김동규</span>
+    <span>E-mail: <a href="mailto:kukule12@gmail.com">kukule12@gmail.com</a></span>
+    <button class="terms-link" data-act="terms">이용약관</button>
+    <span>© 2026 김동규. All rights reserved.</span>
+  </footer>
+</main>
+
+<aside class="side" aria-label="메뉴">
+  <button class="side-brand" data-go="home" aria-label="처음 화면으로">
+    <span data-logo></span>
+    <span><b>schola365</b><small>학교 업무 도구</small></span>
+  </button>
+  <nav id="sideNav"></nav>
+  <div class="side-foot">
+    <div id="sideAcct"></div>
+    <button class="nv" data-act="settings"><span data-i="gear"></span>설정</button>
+    <button class="nv" data-act="roster"><span data-i="users"></span>우리 반 명단</button>
+  </div>
+</aside>
+
+<div class="main">
+  <header class="hdr" id="hdr">
+    <button class="top-brand" data-go="home" aria-label="처음 화면으로"><span data-logo></span><span><span class="tb-n">schola<i>365</i></span><span class="tb-s">학교 업무 도구</span></span></button>
+    <h1 class="pg-t" id="pgT">처음</h1>
+    <button class="sbar hs" data-act="search" aria-label="검색 (Ctrl+K)"><span data-i="search"></span><span class="sbar-t">검색</span><kbd>Ctrl K</kbd></button>
+    <div class="acts" id="acts"></div>
+    <button class="btn icon m-only" data-act="search" aria-label="검색"><span data-i="search"></span></button>
+    <button class="me-b m-only" id="hdrMe" data-act="settings" aria-label="설정"></button>
+  </header>
+  <main class="page" id="page"></main>
+  <footer class="foot">
+    <span>제작자: 김동규</span>
+    <span>E-mail: <a href="mailto:kukule12@gmail.com">kukule12@gmail.com</a></span>
+    <button class="terms-link" data-act="terms">이용약관</button>
+    <span>© 2026 김동규. All rights reserved.</span>
+    <span id="footVer"></span>
+  </footer>
+</div>
+
+<nav class="tabbar" id="tabbar" aria-label="메뉴"></nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+  /* 서버(구글 앱스스크립트 웹앱) 주소 — 비어 있으면 시험 모드(이 브라우저 안에만 저장) */
+  window.SCHOLA_CONFIG = { api: 'https://script.google.com/macros/s/AKfycbw--_v4AbfYqrOgm0pFtNRO7jMI9jNZbJ2p19_vMFIQ3CuwoDC3C_8AYUJnzJfTHKo-2A/exec' };
+</script>
+<script src="store.js?v=162"></script>
+<script src="app.js?v=162"></script>
+<script src="class-tools.js?v=162"></script>
+<script src="work-tools.js?v=162"></script>
+<script src="room-a.js?v=162"></script>
+<script src="room-b.js?v=162"></script>
+<script src="room-c.js?v=162"></script>
+<script>App.start();</script>
+</body>
+</html>

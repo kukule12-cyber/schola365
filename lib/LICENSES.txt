@@ -1,0 +1,9 @@
+schola365가 함께 쓰는 공개 프로그램과 사용 조건
+
+- pdf-lib 1.17.1 — MIT License (c) 2019 Andrew Dillon
+- PDF.js (pdfjs-dist) 3.11.174 — Apache License 2.0 (c) Mozilla Foundation
+- QR Code Generator for JavaScript 1.4.4 — MIT License (c) 2009 Kazuhiko Arase
+- JSZip 3.10.1 — MIT License (MIT 또는 GPLv3 중 MIT 선택) (c) Stuart Knightley 외
+- Pretendard 글꼴 — SIL Open Font License 1.1 (c) Kil Hyung-jin (CDN에서 불러옴)
+- Transformers.js 4.3.2 — Apache License 2.0 (c) Hugging Face (배경 제거, CDN에서 불러옴)
+- RMBG-1.4 배경 제거 모델 — BRIA AI, 비상업 용도 라이선스(bria-rmbg-1.4). 학교 교육 활동 같은 비상업 용도로만 씀 (Hugging Face에서 불러옴)
