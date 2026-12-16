@@ -1,6 +1,6 @@
 /* schola365 — 학교 업무 도구 · 공통 틀(로그인·메뉴·검색·날씨·화면 이동·오프닝)
-   버전: 1.6.2 · 제작자: 김동규 (kukule12@gmail.com) · © 2026 김동규. All rights reserved. */
-const APP_VERSION = '1.6.2';
+   버전: 1.7.0 · 제작자: 김동규 (kukule12@gmail.com) · © 2026 김동규. All rights reserved. */
+const APP_VERSION = '1.7.0';
 
 const App = (() => {
   const $ = (s, r = document) => r.querySelector(s);
