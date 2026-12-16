@@ -669,3 +669,49 @@ body.focus .hdr .sbar.hs{visibility:hidden}
   .tab .ic{display:block}
   .tab.on::after{left:50%;margin-left:-2px;bottom:auto;top:calc(50% + .7rem + 3px)}
 }
+
+/* ═══ 네 앱 공통 틀 1.0 (opus·schola·lexio·pinax, 2026-12-16) ═══
+   머리말·검색창·날씨 카드·아래 메뉴 줄을 네 앱이 같은 크기·같은 배열로 쓰도록 맨 뒤에 똑같이 넣은 조각이에요.
+   한 앱에서 고치면 다른 세 앱에도 같은 글을 그대로 붙여 넣어 주세요. 기준: 아래 메뉴 줄은 피낙스, 나머지는 스콜라 틀.
+   · 머리말: PC 3.6rem(위 여백 .7 · 아래 .5), 휴대폰 3.4rem(위 .55 · 아래 .45) + 상태 표시줄, 로고 2.3rem, 이름 1.35rem/작은 글 .72rem
+   · 검색창: PC는 머리말 안(높이 2.45rem), 휴대폰은 머리말 바로 아래 넓은 검색창(높이 3rem) — 어느 화면에서나 같은 자리에 남아요
+   · 날씨 카드: 시계 왼쪽 · 날씨 오른쪽, 아이콘 3.1rem/기온 2.6rem (휴대폰 2.5rem/2.05rem), 360px 이하는 최고·최저 줄 숨김
+   · 아래 메뉴 줄(휴대폰): 높이 3.1rem + 아이폰 홈 표시줄의 반만 아래에, 아이콘 1.4rem, 고른 칸은 아이콘 밑 점 */
+.hdr{gap:.6rem;min-height:calc(3.6rem + env(safe-area-inset-top));padding:calc(.7rem + env(safe-area-inset-top)) 1.5rem .5rem 1.2rem}
+.top-brand{align-items:center;gap:.55rem;line-height:1.25}
+.top-brand svg{display:block;overflow:visible;flex:none;width:round(2.3rem,1px);height:round(2.3rem,1px)}
+.tb-n{display:block;font-size:1.35rem;font-weight:800;letter-spacing:-.03em;line-height:1.15}
+.tb-s{display:block;font-size:.72rem;font-weight:600;line-height:1.25;margin-top:.12rem;white-space:nowrap}
+.hdr .sbar.hs{flex:1 1 auto;min-width:0;height:2.45rem;min-height:2.45rem}
+.sbar-row{display:none}
+.hero{padding:1.4rem 1.6rem;flex-wrap:nowrap;align-items:center;gap:1rem 2rem;min-width:0}
+.hero-l{flex:1 1 auto;min-width:0}
+#hWx{margin-left:auto;flex:none;max-width:60%;min-width:0}
+.wx{display:grid;justify-items:end;gap:.3rem;text-align:right;color:#fff}
+.wx-top{display:flex;align-items:center;gap:.55rem}
+.wx-ic{width:3.1rem;height:3.1rem;flex:none}
+.wx-t{font-size:2.6rem;font-weight:700;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.wx-d{font-size:.92rem;font-weight:650;opacity:.92;white-space:nowrap}
+.wx-r{display:flex;gap:.55rem;font-size:.82rem;font-weight:600;opacity:.85;white-space:nowrap}
+.wx-r span{display:inline-flex;align-items:center;gap:.1rem}
+.wx-r .ic{width:.9rem;height:.9rem}
+@media (max-width:680px){
+  .hdr{gap:.6rem;flex-wrap:nowrap;min-height:calc(3.4rem + env(safe-area-inset-top));padding:calc(.55rem + env(safe-area-inset-top)) 16px .45rem}
+  .hdr .top-brand{display:flex;order:-2;flex:0 1 auto;min-width:0;min-height:2.6rem;margin-right:auto}
+  .hdr .m-only[data-act=search],.hdr .m-only[data-search]{display:none!important}
+  .sbar-row{display:block;padding:.2rem 16px 0}
+  .sbar-row .sbar.wide{display:flex;width:100%;min-height:3rem}
+  .main>.page{padding-top:.8rem}
+  .hero{padding:1.15rem 1.2rem;gap:.8rem}
+  .wx-ic{width:2.5rem;height:2.5rem}
+  .wx-t{font-size:2.05rem}
+  .wx-r{gap:.4rem;font-size:.76rem}
+  .wx-d{font-size:.82rem}
+  .tabbar{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:0 max(.5rem,env(safe-area-inset-left)) calc(env(safe-area-inset-bottom) / 2) max(.5rem,env(safe-area-inset-right))}
+  .tab{display:flex;align-items:center;justify-content:center;height:var(--tabbar-h);min-height:0;padding:0}
+  .tab .ic{display:block;width:1.4rem;height:1.4rem}
+  .tab.on::after{left:50%;margin-left:-2px;top:calc(50% + .7rem + 3px);bottom:auto;width:4px;height:4px;border-radius:50%}
+}
+@media (max-width:360px){.tb-n{font-size:1.2rem}.wx-r{display:none}}
+/* ═══ 공통 틀 끝 ═══ */
+body.focus .sbar-row{display:none!important}

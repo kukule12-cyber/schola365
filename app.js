@@ -201,7 +201,6 @@ const App = (() => {
     const d = new Date(), h = d.getHours();
     const hi = h < 11 ? '좋은 아침이에요' : h < 17 ? '좋은 오후예요' : '오늘도 수고 많으셨어요';
     el.innerHTML = `
-      <button class="sbar wide" data-act="search" aria-label="검색 (Ctrl+K)">${icon('search')}<span class="sbar-t">검색</span><kbd>Ctrl K</kbd></button>
       <section class="hero">
         <div class="hero-l"><div class="clock" id="hClock"></div><div class="dt" id="hDate"></div><div class="hi">${hi}${Store.me() ? `, ${esc(Store.me().name)} 선생님` : ''}</div></div>
         <div id="hWx"></div>
