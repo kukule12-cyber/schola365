@@ -1,9 +1,9 @@
 /* schola365 — 홈 화면 앱 서비스 워커
-   버전: 1.7.0 · 제작자: 김동규 (kukule12@gmail.com) · © 2026 김동규. All rights reserved.
+   버전: 1.8.0 · 제작자: 김동규 (kukule12@gmail.com) · © 2026 김동규. All rights reserved.
    앱 화면과 도구 프로그램을 저장해 두어 인터넷이 없어도 수업 도구는 열려요. */
-const CACHE = 'schola365-1.7.0';
-const SHELL = ['./', './index.html', './app.css?v=170', './store.js?v=170', './app.js?v=170', './class-tools.js?v=170', './work-tools.js?v=170', './room-a.js?v=170', './room-b.js?v=170', './room-c.js?v=170', './manifest.webmanifest',
-  './icon-v2.svg?v=170', './icon-192-v2.png?v=170', './icon-512-v2.png?v=170', './icon-maskable-v2.png?v=170', './apple-touch-icon-v2.png?v=170', './favicon-32-v2.png?v=170', './wordmark.woff2',
+const CACHE = 'schola365-1.8.0';
+const SHELL = ['./', './index.html', './app.css?v=180', './store.js?v=180', './app.js?v=180', './class-tools.js?v=180', './class-new.js?v=180', './work-tools.js?v=180', './room-a.js?v=180', './room-b.js?v=180', './room-c.js?v=180', './manifest.webmanifest',
+  './icon-v2.svg?v=180', './icon-192-v2.png?v=180', './icon-512-v2.png?v=180', './icon-maskable-v2.png?v=180', './apple-touch-icon-v2.png?v=180', './favicon-32-v2.png?v=180', './wordmark.woff2',
   './lib/qrcode.js', './lib/pdf-lib.min.js', './lib/pdf.min.js', './lib/pdf.worker.min.js', './lib/jszip.min.js'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

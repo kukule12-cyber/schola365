@@ -1,11 +1,15 @@
-/* schola365 — 수업 도구 8개
-   버전: 1.4.2 · 제작자: 김동규 (kukule12@gmail.com) · © 2026 김동규. All rights reserved. */
+/* schola365 — 수업 도구
+   버전: 1.8.0 · 제작자: 김동규 (kukule12@gmail.com) · © 2026 김동규. All rights reserved.
+   1.8.0: 무대 먼저(설정은 서랍), 도구 화면 안의 팀 색 8가지, 결과 카드, 효과음(켜고 끄기), 단축키(Space·R·숫자·Esc) */
 (() => {
   const { icon, esc } = App;
   const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
   const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const TEAM = ['#D97757', '#5B7DB1', '#4F9A72', '#C9A227', '#8E6CB8', '#4A4A4F'];
-  const TEAM_N = ['주황', '파랑', '초록', '노랑', '보라', '회색'];
+  /* 팀 색 8가지 — 도구 화면(무대) 안에서만 씀. 노랑은 글자를 진하게 */
+  const TC = ['#D97757', '#2F8F83', '#3D6FD1', '#E2A03F', '#7A5BC4', '#4E9A57', '#C8507E', '#5C6672'];
+  const TC_ON = i => (i % 8 === 3 ? '#2b1d05' : '#ffffff');      // 색 바탕 위 글자
+  const TC_TX = i => (i % 8 === 3 ? '#A87318' : TC[i % 8]);      // 흰 바탕 위 큰 글자
+  const TEAM = TC;
 
   /* 이름 입력 칸(우리 반 명단 불러오기) */
   function namesBox(c, key, ph = '한 줄에 하나씩', def = []) {
@@ -23,145 +27,199 @@
     n.textContent = get().length + '개';
     return { el: wrap, get, set: list => { ta.value = list.join('\n'); upd(); } };
   }
-  const opt = (title, ic) => { const o = document.createElement('section'); o.className = 'tile opt'; o.innerHTML = `<div class="th"><h2 class="h2"><span class="h2-ic">${icon(ic)}</span>${title}</h2></div>`; return o; };
+  // 설정 칸: 아이콘 칩 없이 제목만
+  const opt = (title) => { const o = document.createElement('section'); o.className = 'tile opt'; o.innerHTML = `<div class="th"><h2 class="h2">${title}</h2></div>`; return o; };
   const stageTile = (cls = '') => { const s = document.createElement('section'); s.className = 'tile big-stage ' + cls; return s; };
   function layout(el, st, op) { const w = document.createElement('div'); w.className = 'stage ct'; w.append(st); if (op) w.append(op); el.append(w); }
-  let audio = null;
-  function beep(n = 3, f = 880) {
-    try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      for (let i = 0; i < n; i++) {
-        const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .35;
-        o.frequency.value = f; o.type = 'sine'; o.connect(g); g.connect(audio.destination);
-        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .28);
-        o.start(t); o.stop(t + .3);
-      }
-    } catch (e) {}
-  }
-  const tick = () => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime; o.frequency.value = 1500; o.connect(g); g.connect(audio.destination); g.gain.setValueAtTime(.06, t); g.gain.exponentialRampToValueAtTime(.0001, t + .04); o.start(t); o.stop(t + .05); } catch (e) {} };
 
-  /* 1. 순서 정하기 */
+  /* ── 효과음: 짧고 또렷한 소리. 머리말의 스피커 버튼으로 끄고 켬 ── */
+  let audio = null;
+  const AC = () => { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); return audio; };
+  const sndOn = () => App.S.get('snd', true);
+  function tone(f, at, dur, { type = 'sine', vol = .2, to = 0, att = .008 } = {}) {
+    const a = AC(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .02);
+  }
+  const SND = {
+    tick() { if (!sndOn()) return; try { tone(2200, 0, .035, { type: 'triangle', vol: .09, att: .002 }); } catch (e) {} },
+    flip() { if (!sndOn()) return; try { tone(520, 0, .07, { type: 'triangle', vol: .1, to: 900, att: .003 }); } catch (e) {} },
+    whoosh() { if (!sndOn()) return; try { tone(180, 0, .45, { type: 'sine', vol: .12, to: 620, att: .05 }); } catch (e) {} },
+    ding() { if (!sndOn()) return; try { tone(1318.5, 0, 1.1, { vol: .22 }); tone(2637, 0, .7, { vol: .06 }); } catch (e) {} },
+    win() { if (!sndOn()) return; try { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * .11, i === 3 ? .9 : .22, { type: 'triangle', vol: .2 })); } catch (e) {} },
+    pop() { if (!sndOn()) return; try { tone(660, 0, .12, { type: 'sine', vol: .18, to: 1320, att: .004 }); } catch (e) {} },
+    down() { if (!sndOn()) return; try { tone(520, 0, .16, { type: 'sine', vol: .14, to: 300, att: .004 }); } catch (e) {} },
+    alarm() { if (!sndOn()) return; try { for (let k = 0; k < 3; k++) [0, .16].forEach(d => tone(988, k * .7 + d, .13, { type: 'square', vol: .08, att: .004 })); tone(1318.5, 2.2, 1, { vol: .2 }); } catch (e) {} }
+  };
+  // 예전 이름 그대로 쓰는 곳을 위해
+  const beep = (n = 3, f = 880) => { if (n >= 3) SND.alarm(); else if (n === 0) SND.pop(); else SND.ding(); };
+  const tick = () => SND.tick();
+
+  /* ── 결과 카드: 무대 위에 크게 띄움 ── */
+  function reveal(st, { label = '', name = '', color = '', sub = '', alarm = false, burst = true, actions = [], onClose = null }) {
+    st.querySelectorAll(':scope > .rv').forEach(x => x.remove());
+    const rv = document.createElement('div'); rv.className = 'rv' + (alarm ? ' alarm' : ''); if (color) rv.style.setProperty('--rc', color);
+    const parts = burst && !alarm ? Array.from({ length: 22 }, (_, i) => { const ang = Math.random() * Math.PI * 2, d = 120 + Math.random() * 260; return `<i style="--c:${TC[i % 8]};--x:${Math.cos(ang) * d}px;--y:${Math.sin(ang) * d - 60}px;--r:${rnd(540) - 270}deg;animation-delay:${rnd(120)}ms"></i>`; }).join('') : '';
+    rv.innerHTML = `${parts ? `<div class="rv-burst">${parts}</div>` : ''}${label ? `<div class="rv-l">${esc(label)}</div>` : ''}<div class="rv-n">${esc(name)}</div>${sub ? `<div class="rv-s">${esc(sub)}</div>` : ''}
+      <div class="row">${actions.map(([t, ic, , main], i) => `<button class="btn ${main ? 'acc big' : 'big keep'}" data-a="${i}"${main ? ' data-main' : ''}>${ic ? icon(ic) : ''}${esc(t)}</button>`).join('')}<button class="btn big keep" data-close>${icon('x')}닫기</button></div>`;
+    let closed = false;
+    const close = () => { if (closed) return; closed = true; rv.remove(); if (onClose) onClose(); };
+    rv.querySelector('[data-close]').addEventListener('click', close);
+    rv.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => { close(); actions[+b.dataset.a][2](); }));
+    st.append(rv);
+    return close;
+  }
+  const histHTML = (list, max = 12) => list.slice(-max).map((h, i, a) => `<span class="${i === a.length - 1 ? 'new' : ''}"><i style="--c:${h.c || 'var(--accent)'}"></i>${esc(h.n)}</span>`).join('');
+  const idleNames = (names, max = 40) => `<div class="idle-names">${names.slice(0, max).map(n => `<span>${esc(n)}</span>`).join('')}${names.length > max ? `<span>+${names.length - max}</span>` : ''}</div>`;
+
+  window.ClassFX = { TC, TC_ON, TC_TX, SND, reveal, opt, stageTile, layout, rnd, shuffle, histHTML };
+
+  /* 1. 순서 정하기 — 전체 순서는 카드가 차례로 뒤집히고, 한 명씩은 슬롯이 돌다가 멈춤 */
   App.add({ id: 'order', group: 'class', name: '순서 정하기', sub: '무작위 순서·한 명씩 뽑기', icon: 'order', render(el, c) {
-    const st = stageTile(), op = opt('설정', 'order');
+    const st = stageTile(), op = opt('설정');
     const nb = namesBox(c, 'order_names');
     const mode = c.S.get('order_mode', 'all');
     op.insertAdjacentHTML('beforeend', `<div class="seg" data-m><button data-v="all">전체 순서</button><button data-v="one">한 명씩 뽑기</button></div>
       <label class="row sm" data-rm><input type="checkbox" checked> 뽑힌 사람은 다음에 빼기</label>`);
     op.append(nb.el);
-    let m = mode, picked = [];
+    let m = mode, picked = [], timers = [], raf = 0;
+    const clear = () => { timers.forEach(clearTimeout); timers = []; cancelAnimationFrame(raf); };
     const segBtns = op.querySelectorAll('[data-m] button');
     const setM = v => { m = v; c.S.set('order_mode', v); segBtns.forEach(b => b.classList.toggle('on', b.dataset.v === v)); op.querySelector('[data-rm]').hidden = v !== 'one'; picked = []; idle(); };
     segBtns.forEach(b => b.addEventListener('click', () => setM(b.dataset.v)));
     function idle() {
-      st.innerHTML = `<div class="col" style="justify-items:center;gap:1.2rem"><div class="pick roll" style="font-size:clamp(2rem,6vw,3.6rem)">${m === 'all' ? '누가 먼저일까요?' : '누구 차례일까요?'}</div>
-        <button class="btn acc big" data-go-b data-main>${icon('shuffle')}${m === 'all' ? '순서 정하기' : '한 명 뽑기'}</button></div>`;
+      clear();
+      const names = nb.get();
+      st.innerHTML = `<div class="col" style="justify-items:center;gap:1.3rem;width:100%"><div class="st-q">${m === 'all' ? '누가 먼저일까요?' : '누구 차례일까요?'}</div>
+        ${names.length ? idleNames(names) : '<p class="st-sub">설정에서 이름을 적어 주세요</p>'}
+        <button class="btn acc big" data-go-b data-main>${icon('shuffle')}${m === 'all' ? '순서 정하기' : '한 명 뽑기'}</button>
+        <p class="st-sub sm">${names.length}명 · 설정에서 이름과 방식을 바꿀 수 있어요</p></div>`;
       st.querySelector('[data-go-b]').addEventListener('click', run);
     }
-    let timer = 0;
     function run() {
       let names = nb.get();
       if (m === 'one' && op.querySelector('[data-rm] input').checked) names = names.filter(n => !picked.includes(n));
       if (!names.length) { c.toast(m === 'one' && picked.length ? '모두 뽑았어요' : '이름을 적어 주세요'); return; }
+      clear();
       if (m === 'all') {
-        st.innerHTML = `<div class="col" style="width:100%;gap:1rem"><div class="order-grid" data-g></div><div class="row" style="justify-content:center"><button class="btn acc" data-again data-main>${icon('shuffle')}다시 섞기</button></div></div>`;
-        const g = st.querySelector('[data-g]'); let k = 0;
-        clearInterval(timer);
-        timer = setInterval(() => {
-          g.innerHTML = shuffle(names).map((n, i) => `<div class="oc" style="animation:none;opacity:.35"><b>${i + 1}</b>${esc(n)}</div>`).join(''); tick();
-          if (++k > 8) {
-            clearInterval(timer);
-            g.innerHTML = shuffle(names).map((n, i) => `<div class="oc" style="animation-delay:${i * 45}ms"><b>${i + 1}</b>${esc(n)}</div>`).join('');
-          }
-        }, 70);
+        const list = shuffle(names);
+        st.innerHTML = `<div class="col" style="width:100%;gap:1.1rem;justify-items:center"><div class="o-deck" data-g>${list.map((n, i) => `<div class="o-card"><div class="o-back"></div><div class="o-front${i === 0 ? ' first' : ''}"><b>${i + 1}</b><span>${esc(n)}</span></div></div>`).join('')}</div>
+          <div class="row" style="justify-content:center"><button class="btn acc big" data-again data-main>${icon('shuffle')}다시 섞기</button><button class="btn big keep" data-reset>${icon('reset')}처음으로</button></div></div>`;
+        SND.whoosh();
+        const cards = st.querySelectorAll('.o-card'), gap = Math.max(45, Math.min(180, 2600 / cards.length));
+        cards.forEach((cd, i) => timers.push(setTimeout(() => { cd.classList.add('up'); SND.flip(); if (i === cards.length - 1) timers.push(setTimeout(SND.ding, 350)); }, 350 + i * gap)));
         st.querySelector('[data-again]').addEventListener('click', run);
+        st.querySelector('[data-reset]').addEventListener('click', idle);
       } else {
-        clearTimeout(timer);
-        st.innerHTML = `<div class="col" style="justify-items:center;gap:1.4rem;width:100%"><div class="pick roll" data-p>…</div><div class="row" style="justify-content:center"><button class="btn acc big" data-next data-main>${icon('shuffle')}다음 사람</button><button class="btn" data-clr>${icon('reset')}처음부터</button></div><div class="muted" data-left></div><div class="names" data-h style="justify-content:center"></div></div>`;
-        const p = st.querySelector('[data-p]'); let k = 0, delay = 40;
-        const final = names[rnd(names.length)];
-        const spin = () => {
-          p.textContent = names[rnd(names.length)]; tick();
-          if (++k < 14) { delay *= 1.17; timer = setTimeout(spin, delay); }
-          else { p.textContent = final; p.classList.remove('roll'); picked.push(final); hist(); beep(1, 1046); }
-        };
+        const final = names[rnd(names.length)], N = 34;
+        const reel = Array.from({ length: N }, (_, i) => i === N - 1 ? final : names[rnd(names.length)]);
+        st.innerHTML = `<div class="col" style="justify-items:center;gap:1.3rem;width:100%"><div class="st-sub" data-left></div><div class="slot"><div class="slot-reel">${reel.map(n => `<div>${esc(n)}</div>`).join('')}</div></div>
+          <div class="row" style="justify-content:center"><button class="btn acc big" data-next data-main>${icon('shuffle')}다음 사람</button><button class="btn big keep" data-reset>${icon('reset')}처음부터</button></div><div class="hist" data-h></div></div>`;
+        const rl = st.querySelector('.slot-reel'), H = st.querySelector('.slot').clientHeight;
         const hist = () => {
-          st.querySelector('[data-h]').innerHTML = picked.map((n, i) => `<span class="chip${i === picked.length - 1 ? ' acc' : ''}">${i + 1}. ${esc(n)}</span>`).join('');
+          st.querySelector('[data-h]').innerHTML = histHTML(picked.map((n, i) => ({ n: (i + 1) + '. ' + n })), 40);
           const all = nb.get(), rm = op.querySelector('[data-rm] input').checked;
           st.querySelector('[data-left]').textContent = rm ? `남은 사람 ${all.filter(n => !picked.includes(n)).length}명 / 모두 ${all.length}명` : `모두 ${all.length}명 · ${picked.length}번 뽑음`;
         };
-        hist(); spin();
+        hist();
+        const dur = 2600, t0 = performance.now(), end = (N - 1) * H, ease = k => 1 - Math.pow(1 - k, 4);
+        let last = -1;
+        const step = now => {
+          const k = Math.min(1, (now - t0) / dur), y = end * ease(k), idx = Math.floor(y / H + .5);
+          rl.style.transform = `translateY(${-y}px)`;
+          if (idx !== last) { last = idx; SND.tick(); }
+          if (k < 1) raf = requestAnimationFrame(step);
+          else {
+            picked.push(final); hist(); SND.win();
+            timers.push(setTimeout(() => reveal(st, { label: picked.length + '번째', name: final, color: 'var(--accent-text)', actions: [['다음 사람', 'shuffle', run, true]] }), 250));
+          }
+        };
+        raf = requestAnimationFrame(step);
         st.querySelector('[data-next]').addEventListener('click', run);
-        st.querySelector('[data-clr]').addEventListener('click', () => { picked = []; idle(); });
+        st.querySelector('[data-reset]').addEventListener('click', () => { picked = []; idle(); });
       }
     }
+    nb.el.addEventListener('change', () => { if (st.querySelector('[data-go-b]')) idle(); });
     layout(el, st, op); setM(m);
-    return () => { clearInterval(timer); clearTimeout(timer); };
+    return clear;
   } });
 
-  /* 2. 돌림판 */
+  /* 2. 돌림판 — 팀 색 칸, 테두리와 못, 못에 걸려 튕기는 바늘, 크게 뜨는 결과 */
   App.add({ id: 'wheel', group: 'class', name: '돌림판', sub: '돌려서 하나 고르기', icon: 'wheel', render(el, c) {
-    const st = stageTile(), op = opt('항목', 'wheel');
+    const st = stageTile(), op = opt('항목');
     const nb = namesBox(c, 'wheel_items', '1모둠\n2모둠\n3모둠', ['1모둠', '2모둠', '3모둠', '4모둠', '5모둠', '6모둠']);
     op.append(nb.el);
     op.insertAdjacentHTML('beforeend', `<label class="row sm"><input type="checkbox" data-rm> 나온 항목은 돌림판에서 빼기</label>`);
-    st.innerHTML = `<div class="col" style="justify-items:center;width:100%;gap:1rem"><div class="wheel-wrap"><canvas width="900" height="900"></canvas><div class="wheel-pin"></div></div>
-      <div class="wheel-res" data-res>&nbsp;</div><button class="btn acc big" data-spin data-main>${icon('play')}돌리기</button></div>`;
-    const cv = st.querySelector('canvas'), x = cv.getContext('2d'), res = st.querySelector('[data-res]');
-    const COL = ['#D97757', '#FBE3D8', '#C4552F'];
-    let rot = 0, spinning = false, raf = 0;
+    st.innerHTML = `<div class="col" style="justify-items:center;width:100%;gap:1.1rem"><div class="whl"><canvas width="1000" height="1000"></canvas>
+      <svg class="whl-ptr" viewBox="0 0 60 80" aria-hidden="true"><path d="M30 78 6 24a26 26 0 1 1 48 0z" fill="#2E2A27"/><circle cx="30" cy="24" r="10" fill="#fff"/><circle cx="30" cy="24" r="5" fill="#D97757"/></svg>
+      <button class="whl-hub" data-spin data-main>돌리기</button></div><div class="hist" data-h></div></div>`;
+    const cv = st.querySelector('canvas'), x = cv.getContext('2d'), ptr = st.querySelector('.whl-ptr'), hub = st.querySelector('[data-spin]');
+    let rot = 0, spinning = false, raf = 0, hist = [];
+    const colOf = (i, n) => { let k = i % 8; if (n > 1 && i === n - 1 && k === 0) k = n % 8 === 1 ? 4 : k; return k; };   // 마지막 칸이 첫 칸과 같은 색이 되지 않게
     function draw() {
-      const items = nb.get(), n = items.length, R = 440, C = 450;
-      x.clearRect(0, 0, 900, 900);
-      if (!n) { x.fillStyle = '#ececf0'; x.beginPath(); x.arc(C, C, R, 0, 7); x.fill(); x.fillStyle = '#8e8e93'; x.font = '600 40px Pretendard Variable, sans-serif'; x.textAlign = 'center'; x.fillText('항목을 적어 주세요', C, C + 14); return; }
+      const items = nb.get(), n = items.length, C = 500, RO = 488, R = 452;
+      x.clearRect(0, 0, 1000, 1000);
+      // 바깥 테두리
+      x.beginPath(); x.arc(C, C, RO, 0, Math.PI * 2); x.fillStyle = '#2E2A27'; x.fill();
+      if (!n) { x.beginPath(); x.arc(C, C, R, 0, Math.PI * 2); x.fillStyle = '#efebe7'; x.fill(); x.fillStyle = '#8e8e93'; x.font = '700 44px Pretendard Variable, sans-serif'; x.textAlign = 'center'; x.fillText('항목을 적어 주세요', C, C - 120); return; }
       const a = Math.PI * 2 / n;
       for (let i = 0; i < n; i++) {
-        const s = rot + i * a - Math.PI / 2;
+        const s = rot + i * a - Math.PI / 2, k = colOf(i, n);
         x.beginPath(); x.moveTo(C, C); x.arc(C, C, R, s, s + a); x.closePath();
-        const ci = (n % 2 && n > 1 && i === n - 1) ? 2 : i % 2;   // 홀수 개일 때 첫 칸과 마지막 칸 색이 겹치지 않게
-        x.fillStyle = COL[ci]; x.fill();
-        x.strokeStyle = '#fff'; x.lineWidth = 4; x.stroke();
-        // 왼쪽 반에 있는 글자는 뒤집어서 늘 바로 읽히게
+        x.fillStyle = TC[k]; x.fill();
+        // 칸 안쪽 살짝 밝게(입체감)
+        const g = x.createRadialGradient(C, C, R * .2, C, C, R); g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(.75, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.10)');
+        x.fillStyle = g; x.fill();
+        x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = n > 24 ? 2 : 4; x.stroke();
         const mid = s + a / 2, flip = Math.cos(mid) < 0;
         x.save(); x.translate(C, C); x.rotate(flip ? mid + Math.PI : mid);
-        x.fillStyle = ci === 1 ? '#7a3a22' : '#fff';
-        const fs = Math.max(22, Math.min(54, 520 / Math.max(4, n) + 14));
-        x.font = `700 ${fs}px Pretendard Variable, Apple SD Gothic Neo, sans-serif`; x.textAlign = flip ? 'left' : 'right'; x.textBaseline = 'middle';
-        let t = items[i]; while (x.measureText(t).width > R - 90 && t.length > 1) t = t.slice(0, -1);
-        x.fillText(t === items[i] ? t : t + '…', flip ? -(R - 28) : R - 28, 0); x.restore();
+        x.fillStyle = TC_ON(k);
+        const fs = Math.max(20, Math.min(60, 560 / Math.max(4, n) + 16));
+        x.font = `800 ${fs}px Pretendard Variable, Apple SD Gothic Neo, sans-serif`; x.textAlign = flip ? 'left' : 'right'; x.textBaseline = 'middle';
+        let t = items[i]; while (x.measureText(t).width > R - 150 && t.length > 1) t = t.slice(0, -1);
+        x.fillText(t === items[i] ? t : t + '…', flip ? -(R - 30) : R - 30, 0); x.restore();
       }
-      x.beginPath(); x.arc(C, C, 46, 0, 7); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#D97757'; x.stroke();
+      // 못: 칸 경계마다
+      for (let i = 0; i < n; i++) { const ang = rot + i * a - Math.PI / 2, px = C + Math.cos(ang) * (R + 18), py = C + Math.sin(ang) * (R + 18); x.beginPath(); x.arc(px, py, n > 24 ? 6 : 9, 0, Math.PI * 2); x.fillStyle = '#F4EFEA'; x.fill(); }
     }
+    let kick = 0;
+    function nudge() { ptr.style.setProperty('--pr', '-22deg'); clearTimeout(kick); kick = setTimeout(() => ptr.style.setProperty('--pr', '0deg'), 70); }
     function spin() {
       const items = nb.get(); if (items.length < 2) { c.toast('항목을 두 개 이상 적어 주세요'); return; }
-      if (spinning) return; spinning = true; res.innerHTML = '&nbsp;';
+      if (spinning) return; spinning = true; hub.disabled = true; st.querySelectorAll(':scope > .rv').forEach(r => r.remove());
       const n = items.length, a = Math.PI * 2 / n, win = rnd(n);
-      // win 칸 가운데(약간 흔들림)가 맨 위(바늘)에 오도록
-      const jitter = (Math.random() - .5) * a * .7;
-      const target = -(win * a + a / 2 + jitter);
-      const base = rot % (Math.PI * 2);
+      const jitter = (Math.random() - .5) * a * .7, target = -(win * a + a / 2 + jitter), base = rot % (Math.PI * 2);
       const total = (target - base) - Math.PI * 2 * (6 + rnd(3));
-      const from = rot, dur = 4800, t0 = performance.now(); let lastSeg = -1;
-      const ease = k => 1 - Math.pow(1 - k, 4);
+      const from = rot, dur = 5200, t0 = performance.now(); let lastSeg = -1;
+      const ease = k => 1 - Math.pow(1 - k, 5);
+      SND.whoosh();
       const step = now => {
         const k = Math.min(1, (now - t0) / dur); rot = from + total * ease(k); draw();
-        const seg = Math.floor(((-rot % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / a); if (seg !== lastSeg) { lastSeg = seg; tick(); }
+        const seg = Math.floor((((-rot) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / a); if (seg !== lastSeg) { if (lastSeg >= 0) { SND.tick(); nudge(); } lastSeg = seg; }
         if (k < 1) raf = requestAnimationFrame(step);
-        else { spinning = false; res.textContent = items[win]; beep(1, 1046);
-          if (op.querySelector('[data-rm]').checked) setTimeout(() => { const l = nb.get(); l.splice(win, 1); nb.set(l); rot = 0; draw(); }, 1600); }
+        else {
+          spinning = false; hub.disabled = false; const k2 = colOf(win, n), name = items[win];
+          hist.push({ n: name, c: TC[k2] }); st.querySelector('[data-h]').innerHTML = histHTML(hist);
+          SND.win();
+          const rm = op.querySelector('[data-rm]').checked;
+          const drop = () => { const l = nb.get(); const j = l.indexOf(name); if (j >= 0) { l.splice(j, 1); nb.set(l); rot = 0; draw(); } };
+          setTimeout(() => reveal(st, { name, color: TC_TX(k2), onClose: rm ? drop : null, actions: rm ? [['다시 돌리기', 'play', spin, true]] : [['다시 돌리기', 'play', spin, true], ['이 항목 빼기', 'minus', drop]] }), 300);
+        }
       };
       raf = requestAnimationFrame(step);
     }
     nb.el.addEventListener('change', () => { if (!spinning) draw(); });
-    st.querySelector('[data-spin]').addEventListener('click', spin);
+    hub.addEventListener('click', spin);
     cv.addEventListener('click', spin);
     layout(el, st, op); draw();
     document.fonts && document.fonts.ready.then(draw);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); clearTimeout(kick); };
   } });
 
   /* 3. 사다리타기 */
   App.add({ id: 'ladder', group: 'class', name: '사다리타기', sub: '누가 무엇을 맡을까', icon: 'ladder', render(el, c) {
-    const st = stageTile(), op = opt('참가자', 'ladder');
+    const st = stageTile(), op = opt('참가자');
     const nb = namesBox(c, 'ladder_names', '김하늘\n이바다\n박나무\n최구름', ['1번', '2번', '3번', '4번', '5번']);
     op.append(nb.el);
     op.insertAdjacentHTML('beforeend', `<p class="desc">아래 결과 칸은 사다리 밑에서 직접 고칠 수 있어요.</p>`);
@@ -183,19 +241,20 @@
       const n = names.length, many = n > 12, W = Math.max(n * (many ? 56 : 90), 360), H = many ? 480 : 420, gx = W / n, X = i => gx * (i + .5), Y = r => 20 + (H - 40) * (r + 1) / (ROWS + 1);
       const cols = `grid-template-columns:repeat(${n},minmax(0,1fr));width:${W}px;max-width:100%;margin:auto`;
       st.innerHTML = `<div class="col" style="width:100%;gap:.6rem"><div class="ladder-wrap${many ? ' many' : ''}"><div class="lad-top" style="${cols}">${names.map((nm, i) => `<button data-i="${i}" class="${done.has(i) ? 'done' : ''}">${esc(nm)}</button>`).join('')}</div>
-        <svg viewBox="0 0 ${W} ${H}" width="${W}" style="width:${W}px;height:auto" data-svg>${names.map((_, i) => `<line x1="${X(i)}" y1="0" x2="${X(i)}" y2="${H}" stroke="#d1d1d6" stroke-width="6" stroke-linecap="round"/>`).join('')}
-        ${rungs.map((row, r) => row.map((on, k) => on ? `<line x1="${X(k)}" y1="${Y(r)}" x2="${X(k + 1)}" y2="${Y(r)}" stroke="#d1d1d6" stroke-width="6" stroke-linecap="round"/>` : '').join('')).join('')}<g data-paths></g></svg>
+        <svg viewBox="0 0 ${W} ${H}" width="${W}" style="width:${W}px;height:auto" data-svg>${names.map((_, i) => `<line x1="${X(i)}" y1="0" x2="${X(i)}" y2="${H}" stroke="#d9d3cd" stroke-width="6" stroke-linecap="round"/>`).join('')}
+        ${rungs.map((row, r) => row.map((on, k) => on ? `<line x1="${X(k)}" y1="${Y(r)}" x2="${X(k + 1)}" y2="${Y(r)}" stroke="#d9d3cd" stroke-width="6" stroke-linecap="round"/>` : '').join('')).join('')}<g data-paths></g></svg>
         <div class="lad-bot" style="${cols}">${results.map((v, i) => `<input data-j="${i}" value="${esc(v)}" aria-label="${i + 1}번 결과">`).join('')}</div></div>
-        <div class="row" style="justify-content:center"><button class="btn acc" data-one data-main>${icon('play')}한 명씩</button><button class="btn" data-all>${icon('play')}모두 보기</button><button class="btn" data-new>${icon('shuffle')}새 사다리</button></div></div>`;
-      st.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => trace(+b.dataset.i)));
+        <div class="row" style="justify-content:center"><button class="btn acc big" data-one data-main>${icon('play')}한 명씩</button><button class="btn big keep" data-all>${icon('list')}모두 보기</button><button class="btn big keep" data-new data-reset>${icon('shuffle')}새 사다리</button></div></div>`;
+      st.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', async () => { const i = +b.dataset.i; if (done.has(i)) return; const r = await trace(i); show(i, r); }));
+      const show = (i, j) => reveal(st, { label: names[i], name: results[j] || (j + 1) + '번', color: TC_TX(i), burst: /당첨/.test(results[j] || ''), actions: [['다음 사람', 'play', () => st.querySelector('[data-one]').click(), true]] });
       st.querySelectorAll('[data-j]').forEach(inp => inp.addEventListener('input', () => { results[+inp.dataset.j] = inp.value; c.S.set('ladder_res', results); }));
       let busy = false;
-      st.querySelector('[data-all]').addEventListener('click', async () => { if (busy) return; busy = true; for (let i = 0; i < names.length; i++) if (!done.has(i)) await trace(i); busy = false; });
-      st.querySelector('[data-one]').addEventListener('click', async () => { if (busy) return; const i = names.findIndex((_, k) => !done.has(k)); if (i < 0) { c.toast('모두 확인했어요'); return; } busy = true; await trace(i); busy = false; });
+      st.querySelector('[data-all]').addEventListener('click', async () => { if (busy) return; busy = true; for (let i = 0; i < names.length; i++) if (!done.has(i)) await trace(i, 700); busy = false; });
+      st.querySelector('[data-one]').addEventListener('click', async () => { if (busy) return; const i = names.findIndex((_, k) => !done.has(k)); if (i < 0) { c.toast('모두 확인했어요'); return; } busy = true; const j = await trace(i); busy = false; show(i, j); });
       st.querySelector('[data-new]').addEventListener('click', build);
       st._geo = { W, H, X, Y };
     }
-    function trace(i) {
+    function trace(i, dur = 1400) {
       return new Promise(res => {
         const { X, Y, H } = st._geo, n = names.length; let col = i; const pts = [[X(col), 0]];
         for (let r = 0; r < ROWS; r++) {
@@ -209,10 +268,10 @@
         pl.setAttribute('stroke-width', '8'); pl.setAttribute('stroke-linecap', 'round'); pl.setAttribute('stroke-linejoin', 'round');
         g.appendChild(pl);
         const len = pl.getTotalLength(); pl.style.strokeDasharray = len; pl.style.strokeDashoffset = len;
-        const t0 = performance.now(), dur = 1400;
+        const t0 = performance.now();
         const step = now => { const k = Math.min(1, (now - t0) / dur); pl.style.strokeDashoffset = len * (1 - k); if (k < 1) anim = requestAnimationFrame(step); else {
           done.add(i); st.querySelector(`[data-i="${i}"]`).classList.add('done'); const out = st.querySelector(`[data-j="${col}"]`); out.classList.add('hit');
-          c.toast(`${names[i]} → ${results[col] || (col + 1) + '번'}`); tick(); res(); } };
+          SND.ding(); res(col); } };
         anim = requestAnimationFrame(step);
       });
     }
@@ -231,18 +290,18 @@
     if (!TM.run) return;
     if (TM.endAt - Date.now() <= 0) {
       TM.run = false; TM.left = 0; clearInterval(TM.iv); TM.endedAt = Date.now();
-      if (App.S.get('timer_snd', true)) beep(4, 988);
+      SND.alarm();
       if (TM.page !== 'timer') App.toast('타이머가 끝났어요');
       setTimeout(miniPaint, 8200);
     }
     tmEmit();
   }
-  function tmStart() { if (TM.left <= 0) TM.left = TM.total; TM.run = true; TM.endedAt = 0; TM.endAt = Date.now() + TM.left * 1000; clearInterval(TM.iv); TM.iv = setInterval(tmTick, 250); beep(0); tmEmit(); }
+  function tmStart() { if (TM.left <= 0) TM.left = TM.total; TM.run = true; TM.endedAt = 0; TM.endAt = Date.now() + TM.left * 1000; clearInterval(TM.iv); TM.iv = setInterval(tmTick, 250); SND.pop(); tmEmit(); }
   function tmPause() { TM.left = tmLeft(); TM.run = false; clearInterval(TM.iv); tmEmit(); }
   function tmSet(s) { s = Math.max(1, Math.min(10800, Math.round(s))); TM.total = TM.left = s; TM.run = false; TM.endedAt = 0; clearInterval(TM.iv); App.S.set('timer_sec', s); tmEmit(); }
   function tmAdd(a) {
     if (TM.run) { TM.endAt += a * 1000; TM.total = Math.max(TM.total + a, 1); tmTick(); }
-    else { TM.left = Math.max(1, TM.left + a); TM.total = Math.max(TM.total + a, TM.left); }
+    else { TM.left = Math.max(1, TM.left + a); TM.total = Math.max(TM.total + a, TM.left); TM.endedAt = 0; }
     tmEmit();
   }
   // 머리말의 작은 타이머
@@ -263,33 +322,55 @@
   }
   window.addEventListener('sc:page', e => { TM.page = e.detail; miniPaint(); });
 
+  // 시간 원판: 남은 시간만큼 색 부채꼴. 25% 이하는 노랑, 마지막 10초는 빨강
+  const discCol = (left, total) => left <= 10 && left > 0 ? '#D64541' : (total && left / total <= .25 ? '#E2A03F' : '#D97757');
+  function wedge(frac) {
+    if (frac <= 0) return '';
+    if (frac >= .9999) return '<circle cx="100" cy="100" r="78"/>';
+    const a = frac * Math.PI * 2, x = 100 + 78 * Math.sin(a), y = 100 - 78 * Math.cos(a);
+    // 시계 방향으로 줄어들도록: 12시에서 시작해 남은 만큼 시계 반대쪽으로
+    return `<path d="M100 100 L100 22 A78 78 0 ${a > Math.PI ? 1 : 0} 0 ${(200 - x).toFixed(2)} ${y.toFixed(2)} Z"/>`;
+  }
+  const TICKS = Array.from({ length: 60 }, (_, i) => { const a = i / 60 * Math.PI * 2, big = i % 5 === 0, r1 = big ? 84 : 87, r2 = 92; return `<line x1="${(100 + r1 * Math.sin(a)).toFixed(2)}" y1="${(100 - r1 * Math.cos(a)).toFixed(2)}" x2="${(100 + r2 * Math.sin(a)).toFixed(2)}" y2="${(100 - r2 * Math.cos(a)).toFixed(2)}" stroke="${big ? '#2E2A27' : '#c9c2bb'}" stroke-width="${big ? 1.8 : 1}" stroke-linecap="round"/>`; }).join('');
+
   App.add({ id: 'timer', group: 'class', name: '타이머', sub: '남은 시간 크게 보기', icon: 'timer', render(el, c) {
-    const st = stageTile(), op = opt('시간 정하기', 'timer');
+    const st = stageTile(), op = opt('시간 정하기');
     let raf = 0;
-    op.insertAdjacentHTML('beforeend', `<div class="row" data-pre>${[30, 60, 180, 300, 600, 900].map(s => `<button class="btn sm" data-s="${s}">${s < 60 ? s + '초' : s / 60 + '분'}</button>`).join('')}</div>
+    const PRE = [60, 180, 300, 600];
+    op.insertAdjacentHTML('beforeend', `<div class="row" data-pre>${[30, 60, 120, 180, 300, 420, 600, 900, 1200].map(s => `<button class="btn sm" data-s="${s}">${s < 60 ? s + '초' : s / 60 + '분'}</button>`).join('')}</div>
       <div class="row"><label class="fld" style="flex:1"><span>분</span><input class="inp" type="number" min="0" max="180" data-mm></label><label class="fld" style="flex:1"><span>초</span><input class="inp" type="number" min="0" max="59" data-ss></label></div>
-      <label class="row sm"><input type="checkbox" data-snd> 끝나면 소리 내기</label>
-      <p class="desc">시작한 뒤 다른 도구로 가도 계속 돌아요. 남은 시간은 위쪽에 작게 보여요.</p>`);
-    st.innerHTML = `<div class="col" style="justify-items:center;gap:1.4rem"><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="#ececf0" stroke-width="5"/><circle data-arc cx="50" cy="50" r="46" fill="none" stroke="#D97757" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg><div class="timer-d" data-d></div></div>
-      <div class="row" style="justify-content:center"><button class="btn acc big" data-run data-main></button><button class="btn big" data-rst>${icon('reset')}다시</button></div>
-      <div class="row" style="justify-content:center"><button class="btn sm" data-add="-60">−1분</button><button class="btn sm" data-add="60">+1분</button><button class="btn sm" data-add="10">+10초</button></div></div>`;
-    const d = st.querySelector('[data-d]'), arc = st.querySelector('[data-arc]'), rb = st.querySelector('[data-run]'), mm = op.querySelector('[data-mm]'), ss = op.querySelector('[data-ss]'), snd = op.querySelector('[data-snd]');
-    snd.checked = c.S.get('timer_snd', true);
-    snd.addEventListener('change', () => c.S.set('timer_snd', snd.checked));
+      <p class="desc">시작한 뒤 다른 도구로 가도 계속 돌아요. 남은 시간은 위쪽에 작게 보여요. 키보드: Space 시작·멈춤, R 처음부터, 1~4 빠른 시간.</p>`);
+    st.innerHTML = `<div class="tmr"><input class="tmr-name" data-nm maxlength="30" placeholder="활동 이름 (예: 모둠 토의)" aria-label="활동 이름">
+      <div class="tmr-disc"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="96" fill="#fff"/><circle cx="100" cy="100" r="96" fill="none" stroke="#2E2A27" stroke-width="4"/>${TICKS}<g data-w fill="#D97757"></g><circle cx="100" cy="100" r="44" fill="#fff"/><circle cx="100" cy="100" r="44" fill="none" stroke="rgba(0,0,0,.06)" stroke-width="1"/></svg><div class="tmr-num" data-d></div></div>
+      <div class="tmr-pre">${PRE.map((s, i) => `<button data-p="${s}" data-key="${i + 1}">${s / 60}분</button>`).join('')}<button data-op>직접</button></div>
+      <div class="row" style="justify-content:center"><button class="btn acc big" data-run data-main></button><button class="btn big keep" data-reset>${icon('reset')}처음부터</button><button class="btn big keep" data-add="60">${icon('plus')}1분</button></div></div>`;
+    const tt = st.querySelector('.tmr'), d = st.querySelector('[data-d]'), w = st.querySelector('[data-w]'), rb = st.querySelector('[data-run]'), nm = st.querySelector('[data-nm]');
+    const mm = op.querySelector('[data-mm]'), ss = op.querySelector('[data-ss]');
+    nm.value = c.S.get('timer_name', '');
+    nm.addEventListener('input', () => c.S.set('timer_name', nm.value));
+    nm.addEventListener('keydown', e => { if (e.key === 'Enter') nm.blur(); });
+    let shownEnd = TM.endedAt;
     function show() {
-      const left = tmLeft();
-      d.textContent = tmFmt(left); d.classList.toggle('end', left <= 0 && TM.total > 0);
-      arc.style.strokeDashoffset = TM.total ? (100 - 100 * left / TM.total).toFixed(2) : 0;
-      arc.style.stroke = left <= 10 && left > 0 ? '#B5532F' : '#D97757';
+      const left = tmLeft(), frac = TM.total ? left / TM.total : 0, col = discCol(left, TM.total);
+      d.textContent = tmFmt(left);
+      w.setAttribute('fill', col); w.innerHTML = wedge(frac);
+      tt.classList.toggle('last', TM.run && left <= 10 && left > 0);
       rb.innerHTML = TM.run ? icon('pause') + '멈춤' : icon('play') + (left < TM.total && left > 0 ? '이어서' : '시작');
+      st.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', +b.dataset.p === TM.total));
       if (document.activeElement !== mm && document.activeElement !== ss) { mm.value = Math.floor(TM.total / 60); ss.value = TM.total % 60; }
+      if (TM.endedAt && TM.endedAt !== shownEnd && Date.now() - TM.endedAt < 60000) {
+        shownEnd = TM.endedAt;
+        reveal(st, { alarm: true, label: nm.value.trim() || '타이머', name: '시간 끝!', actions: [['1분 더', 'plus', () => { tmSet(60); tmStart(); }, true], ['처음부터', 'reset', () => tmSet(TM.total || 60)]] });
+      }
     }
     const loop = () => { show(); if (TM.run) raf = requestAnimationFrame(loop); };
     const sub = () => { cancelAnimationFrame(raf); loop(); };
     TM.subs.add(sub);
     rb.addEventListener('click', () => TM.run ? tmPause() : tmStart());
-    st.querySelector('[data-rst]').addEventListener('click', () => tmSet(TM.total));
+    st.querySelector('[data-reset]').addEventListener('click', () => tmSet(TM.total));
     st.querySelectorAll('[data-add]').forEach(b => b.addEventListener('click', () => tmAdd(+b.dataset.add)));
+    st.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => tmSet(+b.dataset.p)));
+    st.querySelector('[data-op]').addEventListener('click', () => { if (!document.body.classList.contains('opt-open')) document.querySelector('#acts .opt-b')?.click(); setTimeout(() => mm.focus(), 60); });
     op.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => tmSet(+b.dataset.s)));
     const custom = () => tmSet((+mm.value || 0) * 60 + (+ss.value || 0));
     mm.addEventListener('change', custom); ss.addEventListener('change', custom);
@@ -299,10 +380,10 @@
 
   /* 5. 스톱워치 */
   App.add({ id: 'stopwatch', group: 'class', name: '스톱워치', sub: '걸린 시간 재기·구간 기록', icon: 'stopwatch', render(el, c) {
-    const st = stageTile(), op = opt('구간 기록', 'stopwatch');
+    const st = stageTile(), op = opt('구간 기록');
     let acc = 0, t0 = 0, run = false, raf = 0, laps = [];
     st.innerHTML = `<div class="col" style="justify-items:center;gap:1.6rem"><div class="timer-d" data-d>00:00.00</div>
-      <div class="row" style="justify-content:center"><button class="btn acc big" data-run data-main></button><button class="btn big" data-lap>${icon('check')}구간</button><button class="btn big" data-rst>${icon('reset')}다시</button></div><div class="laps3" data-l3></div></div>`;
+      <div class="row" style="justify-content:center"><button class="btn acc big" data-run data-main></button><button class="btn big keep" data-lap data-key="1">${icon('check')}구간</button><button class="btn big keep" data-rst data-reset>${icon('reset')}다시</button></div><div class="laps3" data-l3></div></div>`;
     op.insertAdjacentHTML('beforeend', `<div class="laps" data-l><div class="empty" style="background:none">아직 없어요</div></div>`);
     const d = st.querySelector('[data-d]'), rb = st.querySelector('[data-run]');
     const now = () => acc + (run ? performance.now() - t0 : 0);
@@ -321,7 +402,7 @@
 
   /* 6. 즉석투표 */
   App.add({ id: 'vote', group: 'class', name: '즉석투표', sub: '손 들기 세기·비밀 투표', icon: 'vote', render(el, c) {
-    const st = stageTile(), op = opt('투표 만들기', 'vote');
+    const st = stageTile(), op = opt('투표 만들기');
     const sv = c.S.get('vote', { q: '오늘 체육 시간에 무엇을 할까요?', opts: ['피구', '축구', '줄넘기'], mode: 'hand' });
     op.insertAdjacentHTML('beforeend', `<label class="fld"><span>질문</span><input class="inp" data-q value="${esc(sv.q)}"></label>
       <label class="fld"><span>선택지 (한 줄에 하나, 최대 8개)</span><textarea class="inp" rows="5" data-o>${esc(sv.opts.join('\n'))}</textarea></label>
@@ -338,10 +419,12 @@
     }
     const qH = () => `<div class="pick" style="font-size:clamp(1.6rem,4.5vw,2.8rem)">${esc(op.querySelector('[data-q]').value || '투표')}</div>`;
     function hand() {
-      st.innerHTML = `<div class="col" style="width:100%;gap:1.2rem;justify-items:center">${qH()}<div class="vote-opts">${opts.map((o, i) => `<div class="tile" style="background:var(--row);box-shadow:none;align-items:center;gap:.6rem"><b style="font-size:1.3rem">${esc(o)}</b><div class="timer-d" style="font-size:3.4rem" data-c="${i}">0</div><div class="row" style="justify-content:center"><button class="btn icon" data-d="${i}" aria-label="빼기">${icon('minus')}</button><button class="btn acc icon" data-p="${i}" aria-label="더하기">${icon('plus')}</button></div></div>`).join('')}</div>
-        <button class="btn big" data-res>${icon('vote')}결과 보기</button></div>`;
+      st.innerHTML = `<div class="col" style="width:100%;gap:1.2rem;justify-items:center">${qH()}<div class="sb vt">${opts.map((o, i) => `<div class="sb-t" style="--tc:${TC[i % 8]};--on:${TC_ON(i)};--tn:${TC_TX(i)}"><div class="sb-h"><span class="sb-o">${esc(o)}</span></div>
+          <button class="sb-n" data-p="${i}" data-key="${i + 1}" aria-label="${esc(o)} 한 명 더하기"><span data-c="${i}">0</span><small>누르면 +1</small></button>
+          <div class="sb-f"><button class="btn icon sm" data-d="${i}" aria-label="한 명 빼기">${icon('minus')}</button></div></div>`).join('')}</div>
+        <button class="btn big keep" data-res>${icon('vote')}결과 보기</button></div>`;
       const upd = i => st.querySelector(`[data-c="${i}"]`).textContent = counts[i];
-      st.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { counts[+b.dataset.p]++; upd(+b.dataset.p); tick(); }));
+      st.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { counts[+b.dataset.p]++; upd(+b.dataset.p); SND.pop(); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }));
       st.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.d; counts[i] = Math.max(0, counts[i] - 1); upd(i); }));
       st.querySelector('[data-res]').addEventListener('click', result);
     }
@@ -351,12 +434,13 @@
         <div class="row" style="justify-content:center"><span class="chip acc" data-n style="font-size:1rem;padding:.3rem .9rem">0명 투표</span><button class="btn" data-res>${icon('vote')}투표 마치고 결과 보기</button></div></div>`;
       const wall = document.createElement('div'); wall.className = 'col'; wall.style.cssText = 'position:absolute;inset:0;background:#fff;border-radius:inherit;place-items:center;align-content:center;gap:1rem;z-index:2';
       wall.innerHTML = `<div class="h2-ic lg">${icon('check')}</div><div class="pick" style="font-size:2.2rem">투표했어요</div><p class="note">다음 사람</p>`; wall.hidden = true; st.append(wall);
-      st.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { counts[+b.dataset.v]++; total++; st.querySelector('[data-n]').textContent = total + '명 투표'; wall.hidden = false; beep(1, 1046); setTimeout(() => wall.hidden = true, 1300); }));
+      st.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { counts[+b.dataset.v]++; total++; st.querySelector('[data-n]').textContent = total + '명 투표'; wall.hidden = false; SND.pop(); setTimeout(() => wall.hidden = true, 1300); }));
       st.querySelector('[data-res]').addEventListener('click', result);
     }
     function result() {
       const sum = counts.reduce((a, b) => a + b, 0), mx = Math.max(...counts);
-      st.innerHTML = `<div class="col" style="width:100%;gap:1.4rem;justify-items:center">${qH()}<div class="bars">${opts.map((o, i) => `<div class="bar${counts[i] === mx && mx > 0 ? ' win' : ''}"><span>${esc(o)}</span><i><span style="width:0" data-w="${sum ? counts[i] / sum * 100 : 0}"></span></i><b>${counts[i]}</b></div>`).join('')}</div>
+      SND.win();
+      st.innerHTML = `<div class="col" style="width:100%;gap:1.4rem;justify-items:center">${qH()}<div class="bars">${opts.map((o, i) => `<div class="bar${counts[i] === mx && mx > 0 ? ' win' : ''}" style="--c:${TC_TX(i)}"><span>${esc(o)}</span><i><span style="width:0" data-w="${sum ? counts[i] / sum * 100 : 0}"></span></i><b>${counts[i]}</b></div>`).join('')}</div>
         <p class="muted">모두 ${sum}표</p><div class="row" style="justify-content:center"><button class="btn acc" data-again>${icon('reset')}다시 투표</button><button class="btn" data-png>${icon('down')}그림으로 저장</button></div></div>`;
       requestAnimationFrame(() => requestAnimationFrame(() => st.querySelectorAll('[data-w]').forEach(s => s.style.width = s.dataset.w + '%')));
       st.querySelector('[data-again]').addEventListener('click', begin);
@@ -376,7 +460,7 @@
         const y = 240 + i * 96, bw = Wd - 140 - 300 - 110, w = sum ? bw * counts[i] / sum : 0;
         x.fillStyle = '#1d1d1f'; x.font = `700 34px ${F}`; let l = o; while (x.measureText(l).width > 270 && l.length > 1) l = l.slice(0, -1); x.fillText(l === o ? l : l + '…', 70, y + 32);
         x.fillStyle = '#ececf0'; rr(370, y + 6, bw, 52);
-        if (w > 0) { x.fillStyle = counts[i] === mx ? '#B5532F' : '#D97757'; rr(370, y + 6, Math.max(w, 28), 52); }
+        if (w > 0) { x.fillStyle = TC[i % 8]; rr(370, y + 6, Math.max(w, 28), 52); }
         x.fillStyle = '#1d1d1f'; x.font = `800 36px ${F}`; x.textAlign = 'right'; x.fillText(String(counts[i]), Wd - 70, y + 32); x.textAlign = 'left';
       });
       x.fillStyle = '#c7c7cc'; x.font = `600 22px ${F}`; x.fillText('schola365 즉석투표', 70, Hd - 40);
@@ -396,30 +480,45 @@
     layout(el, st, op); setMode(mode);
   } });
 
-  /* 7. 점수판 */
+  /* 7. 점수판 — 팀마다 색 카드, 큰 숫자를 누르면 +1, 1등 팀엔 왕관 */
   App.add({ id: 'score', group: 'class', name: '점수판', sub: '모둠·팀 점수 올리기', icon: 'trophy', render(el, c) {
-    const st = stageTile(), op = opt('팀', 'trophy');
+    const st = stageTile(), op = opt('팀');
+    st.style.placeItems = 'stretch';
     let d = c.S.get('score', { teams: [{ n: '1모둠', s: 0 }, { n: '2모둠', s: 0 }, { n: '3모둠', s: 0 }, { n: '4모둠', s: 0 }] });
     op.insertAdjacentHTML('beforeend', `<div class="row"><span class="muted sm grow">팀 수</span><button class="btn icon sm" data-tn="-1" aria-label="팀 빼기">${icon('minus')}</button><b data-tc style="min-width:2rem;text-align:center"></b><button class="btn icon sm" data-tn="1" aria-label="팀 더하기">${icon('plus')}</button></div>
-      <button class="btn" data-zero>${icon('reset')}점수 모두 0으로</button><p class="desc">팀 이름은 점수판에서 바로 고칠 수 있어요.</p>`);
+      <button class="btn" data-zero>${icon('reset')}점수 모두 0으로</button><p class="desc">큰 숫자를 누르면 1점이 올라가요. 팀 이름은 색 띠를 눌러 바로 고쳐요. 키보드 1~8을 누르면 그 팀에 1점.</p>`);
     const save = () => c.S.set('score', d);
-    const undo = [];   // 잘못 누른 점수 되돌리기 (이 화면에 있는 동안)
+    const undo = [];
     const snap = () => { undo.push(JSON.stringify(d.teams)); if (undo.length > 50) undo.shift(); };
     function paint() {
       op.querySelector('[data-tc]').textContent = d.teams.length;
-      const mx = Math.max(...d.teams.map(t => t.s));
-      st.innerHTML = `<div class="sc-bar"><button class="btn sm" data-undo ${undo.length ? '' : 'disabled'}>${icon('undo')}되돌리기</button></div><div class="scores">${d.teams.map((t, i) => `<div class="team" style="--tc:${TEAM[i % TEAM.length]}"><input value="${esc(t.n)}" data-n="${i}" aria-label="팀 이름">
-        <div class="sc">${t.s}</div>${t.s === mx && mx > 0 ? `<span class="chip acc">${icon('trophy')}1등</span>` : '<span class="chip" style="visibility:hidden">-</span>'}
-        <div class="row"><button class="btn icon" data-a="${i}|-1" aria-label="1점 빼기">${icon('minus')}</button><button class="btn acc" data-a="${i}|1">+1</button><button class="btn" data-a="${i}|5">+5</button></div></div>`).join('')}</div>`;
-      st.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => { const [i, v] = b.dataset.a.split('|').map(Number); if (v < 0 && !d.teams[i].s) return; snap(); d.teams[i].s = Math.max(0, d.teams[i].s + v); if (v > 0) tick(); save(); paint(); }));
+      const mx = Math.max(...d.teams.map(t => t.s)), lead = mx > 0 && d.teams.filter(t => t.s === mx).length === 1;
+      const sum = d.teams.reduce((a, t) => a + t.s, 0);
+      st.innerHTML = `<div class="sb-w"><div class="sb-bar"><span class="st-sub sm">모두 ${sum}점</span><span class="row"><button class="btn sm keep" data-undo ${undo.length ? '' : 'disabled'}>${icon('undo')}되돌리기</button><button class="btn sm keep" data-reset>${icon('reset')}0점으로</button></span></div>
+        <div class="sb">${d.teams.map((t, i) => `<div class="sb-t${lead && t.s === mx ? ' lead' : ''}" style="--tc:${TC[i % 8]};--on:${TC_ON(i)};--tn:${TC_TX(i)}" data-t="${i}">
+          <div class="sb-h">${lead && t.s === mx ? icon('crown') : ''}<input value="${esc(t.n)}" data-n="${i}" aria-label="${i + 1}번 팀 이름"></div>
+          <button class="sb-n" data-a="${i}|1" data-key="${i + 1}" aria-label="${esc(t.n)} 1점 더하기">${t.s}<small>누르면 +1</small></button>
+          <div class="sb-f"><button class="btn icon sm" data-a="${i}|-1" aria-label="1점 빼기">${icon('minus')}</button><button class="btn sm keep" data-a="${i}|2">+2</button><button class="btn sm keep" data-a="${i}|5">+5</button></div></div>`).join('')}</div></div>`;
+      st.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => {
+        const [i, v] = b.dataset.a.split('|').map(Number); if (v < 0 && !d.teams[i].s) return;
+        snap(); const before = d.teams[i].s; d.teams[i].s = Math.max(0, before + v); save();
+        const prevLead = Math.max(...d.teams.map((t, k) => k === i ? before : t.s));
+        if (v > 0) (d.teams[i].s > prevLead && before <= prevLead && d.teams[i].s === Math.max(...d.teams.map(t => t.s)) ? SND.win : SND.pop)(); else SND.down();
+        paint();
+        const card = st.querySelector(`[data-t="${i}"]`), num = card.querySelector('.sb-n');
+        num.classList.add('bump');
+        const pl = document.createElement('span'); pl.className = 'sb-pl'; pl.textContent = (v > 0 ? '+' : '−') + Math.abs(v); card.append(pl); setTimeout(() => pl.remove(), 820);
+      }));
       st.querySelector('[data-undo]').addEventListener('click', () => { const u = undo.pop(); if (!u) return; d.teams = JSON.parse(u); save(); paint(); c.toast('한 번 되돌렸어요'); });
-      st.querySelectorAll('[data-n]').forEach(inp => inp.addEventListener('input', () => { d.teams[+inp.dataset.n].n = inp.value; save(); }));
+      st.querySelector('[data-reset]').addEventListener('click', zero);
+      st.querySelectorAll('[data-n]').forEach(inp => { inp.addEventListener('input', () => { d.teams[+inp.dataset.n].n = inp.value; save(); }); inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); }); });
     }
-    op.querySelectorAll('[data-tn]').forEach(b => b.addEventListener('click', () => { const v = +b.dataset.tn; if (v > 0 && d.teams.length < 6) { snap(); d.teams.push({ n: (d.teams.length + 1) + '모둠', s: 0 }); } if (v < 0 && d.teams.length > 2) { snap(); d.teams.pop(); } save(); paint(); }));
-    op.querySelector('[data-zero]').addEventListener('click', () => {
+    function zero() {
       if (!d.teams.some(t => t.s)) { c.toast('이미 모두 0점이에요'); return; }
       c.dialog('점수를 모두 0으로 할까요?', '<p class="muted">바로 뒤에 점수판의 되돌리기를 누르면 다시 살릴 수 있어요.</p>', [['그만두기'], ['0으로', () => { snap(); d.teams.forEach(t => t.s = 0); save(); paint(); }, 'acc']]);
-    });
+    }
+    op.querySelectorAll('[data-tn]').forEach(b => b.addEventListener('click', () => { const v = +b.dataset.tn; if (v > 0 && d.teams.length < 8) { snap(); d.teams.push({ n: (d.teams.length + 1) + '모둠', s: 0 }); } if (v < 0 && d.teams.length > 2) { snap(); d.teams.pop(); } save(); paint(); }));
+    op.querySelector('[data-zero]').addEventListener('click', zero);
     layout(el, st, op); paint();
   } });
 
@@ -461,7 +560,7 @@
     }
 
     /* 화면 */
-    const st = stageTile('tb-stage'), op = opt('보드', 'hex');
+    const st = stageTile('tb-stage'), op = opt('보드');
     st.innerHTML = `<div class="tb-bar">
         <button class="btn acc keep" data-add>${icon('plus')}카드</button>
         <button class="btn" data-bulk>${icon('list')}여러 개 넣기</button>

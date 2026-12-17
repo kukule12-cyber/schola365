@@ -1,6 +1,6 @@
 /* schola365 — 학교 업무 도구 · 공통 틀(로그인·메뉴·검색·날씨·화면 이동·오프닝)
-   버전: 1.7.0 · 제작자: 김동규 (kukule12@gmail.com) · © 2026 김동규. All rights reserved. */
-const APP_VERSION = '1.7.0';
+   버전: 1.8.0 · 제작자: 김동규 (kukule12@gmail.com) · © 2026 김동규. All rights reserved. */
+const APP_VERSION = '1.8.0';
 
 const App = (() => {
   const $ = (s, r = document) => r.querySelector(s);
@@ -65,7 +65,15 @@ const App = (() => {
     pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
     undo: '<path d="M9 14 4.5 9.5 9 5"/><path d="M4.5 9.5H15a5 5 0 0 1 0 10h-3"/>',
     sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
-    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/>'
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/>',
+    crown: '<path d="M4 8l4 4 4-6 4 6 4-4-1.5 10h-13z"/><path d="M5.5 21h13"/>',
+    noise: '<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/>',
+    signal: '<rect x="7.5" y="2.5" width="9" height="19" rx="4.5"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/>',
+    steps: '<circle cx="12" cy="13" r="7"/><path d="M12 13V9M9.5 2.8h5"/><path d="M5 20.5h3M10.5 20.5h3M16 20.5h3"/>',
+    dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/>',
+    say: '<path d="M4 5.5h16v10H11l-4.5 3.5v-3.5H4z"/><path d="M8 9h8M8 12h5"/>',
+    sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+    mute: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>'
   };
   const icon = (n, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
   let logoN = 0;
@@ -73,7 +81,7 @@ const App = (() => {
 
   /* ── 이 기기에 저장 ── */
   // 아래 이름의 값은 서버에도 저장 → 다른 기기에서도 같음 (나머지는 이 기기 화면 설정)
-  const SYNC = new Set(['roster', 'sites', 'tpl', 'tpl_vals', 'score', 'wx_place', 'hex_cur', 'order_names', 'wheel_items', 'ladder_names', 'ladder_res', 'vote']);
+  const SYNC = new Set(['roster', 'sites', 'tpl', 'tpl_vals', 'score', 'wx_place', 'hex_cur', 'order_names', 'wheel_items', 'ladder_names', 'ladder_res', 'vote', 'steps', 'signal_lbl', 'say_list']);
   const S = {
     get(k, d) {
       if (SYNC.has(k) && window.Store) { const v = Store.doc('s.' + k, undefined); if (v !== undefined) return v; }
@@ -118,6 +126,7 @@ const App = (() => {
       const t = tools[id]; setTitle(t.name, true);
       const r = t.render(el, ctx(id)); if (typeof r === 'function') cleanup = r;
       if (t.group === 'class') {
+        const sb = addAct('', '', () => { S.set('snd', !S.get('snd', true)); paintSnd(sb); }, 'snd-b'); paintSnd(sb);
         addAct(icon('sliders'), '설정 열기', toggleOpt, 'opt-b');
         addAct(icon('full'), '크게 보기', toggleFocus, 'hide-f');
         addAct(icon('shrink'), '크게 보기 끝내기', toggleFocus, 'show-f');
@@ -139,6 +148,7 @@ const App = (() => {
     b.className = 'btn icon ' + cls; b.innerHTML = ic; b.title = label; b.setAttribute('aria-label', label);
     b.addEventListener('click', fn); $('#acts').appendChild(b); return b;
   }
+  function paintSnd(b) { const on = S.get('snd', true); b.innerHTML = icon(on ? 'sound' : 'mute'); b.title = on ? '효과음 끄기' : '효과음 켜기'; b.setAttribute('aria-label', b.title); b.classList.toggle('off', !on); }
   function toggleFocus() {
     const on = document.body.classList.toggle('focus');
     if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
@@ -169,9 +179,12 @@ const App = (() => {
     if ($('.ov') || (a && (/INPUT|TEXTAREA|SELECT/.test(a.tagName) || a.isContentEditable))) return;
     if (e.key === ' ' || e.key === 'PageDown' || e.key === 'ArrowRight') {
       if (e.key === ' ' && a && a.tagName === 'BUTTON' && !a.hasAttribute('data-main')) return;   // 고른 버튼은 원래대로 눌림
-      const b = $('.big-stage [data-main]'); if (!b) return;
+      const b = $('.big-stage .rv [data-main]') || $('.big-stage [data-main]'); if (!b) return;
       e.preventDefault(); if (a && a !== b && a.tagName === 'BUTTON') a.blur(); b.click();
     } else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFocus(); }
+    else if (e.key === 'r' || e.key === 'R') { const b = $('.big-stage [data-reset]'); if (b) { e.preventDefault(); b.click(); } }
+    else if (e.key === 'Escape') { const b = $('.big-stage .rv [data-close]'); if (b) { e.preventDefault(); b.click(); } }
+    else if (/^[1-9]$/.test(e.key)) { const b = $(`.big-stage [data-key="${e.key}"]`); if (b) { e.preventDefault(); b.click(); } }
   }
 
   function groupOf(id) { if (id === 'home') return 'home'; if (id === 'sites') return 'sites'; if (id.startsWith('g-')) return id.slice(2); return tools[id] ? tools[id].group : ''; }
@@ -413,7 +426,7 @@ const App = (() => {
   }
 
   /* ── 통합 검색 (도구 · 학생 · 상담 · 회의록 · 체크리스트 · 알림장 · 양식 · 사이트) ── */
-  const KW = { order: '순서 발표 차례 뽑기 무작위', wheel: '돌림판 룰렛 추첨 뽑기', ladder: '사다리 역할 당번', timer: '타이머 시간 카운트다운 알람', stopwatch: '스톱워치 시간 재기 기록', vote: '투표 거수 손들기 설문', score: '점수 모둠 팀 게임', hex: '씽킹보드 육각 하브루타 생각 연결 브레인스토밍 키워드 6각',
+  const KW = { order: '순서 발표 차례 뽑기 무작위', wheel: '돌림판 룰렛 추첨 뽑기', ladder: '사다리 역할 당번', timer: '타이머 시간 카운트다운 알람', stopwatch: '스톱워치 시간 재기 기록', vote: '투표 거수 손들기 설문', score: '점수 모둠 팀 게임', hex: '씽킹보드 육각 하브루타 생각 연결 브레인스토밍 키워드 6각', steps: '수업 단계 타이머 도입 활동 정리 순서 시간표', signal: '신호등 활동 소리 크기 조용 짝 모둠', noise: '소음 측정기 소리 시끄러움 조용 데시벨 마이크', dice: '주사위 동전 던지기 앞면 뒷면 확률', say: '문구 크게 띄우기 안내 글자 전광판 화면',
     students: '학생 명단 사진 연락처 번호', counsel: '상담 학부모 기록', friends: '교우 관계 친구 사회도', seats: '자리 짝 배치 좌석', groups: '모둠 조 팀', roles: '1인1역 역할 당번', meeting: '학급회의 회의록 안건', check: '체크 제출 숙제 통신문 회신', notice: '알림장 준비물 안내', award: '상장 상 인쇄',
     qr: 'qr 큐알 코드 주소', pdf: 'pdf 합치기 나누기 쪽 용량 미리보기', bg: '배경 제거 누끼 투명', photo: '사진 용량 이미지 줄이기 압축', tpl: '양식 공문 품의 기안 가정통신문 매크로', sites: '사이트 즐겨찾기 링크 바로가기' };
   const norm = t => String(t || '').toLowerCase().replace(/\s+/g, '');
